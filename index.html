@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Strength Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="orb orb-1" id="orb1"></div>
+    <div class="orb orb-2" id="orb2"></div>
+    <div class="orb orb-3" id="orb3"></div>
+    <div class="toast" id="toast"></div>
+
+    <main class="relative z-10 max-w-4xl mx-auto px-4 py-10 md:py-16">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold tracking-tight mb-3" style="color:#f0f0f6">Password Strength Analyzer</h1>
+            <p class="text-sm md:text-base" style="color:var(--muted);max-width:520px;margin:0 auto">Dictionary checks, pattern detection, entropy analysis, and real-world crack time estimation.</p>
+        </header>
+
+        <section class="glass p-5 md:p-6 mb-3">
+            <div class="flex gap-2 items-center">
+                <div class="relative flex-1">
+                    <input type="password" id="pwInput" placeholder="Enter a password to analyze..."
+                        class="pw-input mono w-full bg-transparent border border-white/10 rounded-xl px-4 py-3.5 text-base md:text-lg outline-none"
+                        style="color:var(--fg)" autocomplete="off" spellcheck="false" aria-label="Password input">
+                    <button id="toggleVis" class="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors p-1" aria-label="Toggle visibility" type="button">
+                        <i class="fa-solid fa-eye text-sm"></i>
+                    </button>
+                </div>
+                <button id="copyInputBtn" type="button" class="flex-shrink-0 px-3.5 py-3.5 rounded-xl text-sm transition-all duration-200 hover:scale-105 active:scale-95"
+                    style="background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--card-border)" aria-label="Copy" title="Copy">
+                    <i class="fa-regular fa-copy"></i>
+                </button>
+                <button id="clearBtn" type="button" class="flex-shrink-0 px-3.5 py-3.5 rounded-xl text-sm transition-all duration-200 hover:scale-105 active:scale-95"
+                    style="background:rgba(239,68,68,.08);color:#f87171;border:1px solid rgba(239,68,68,.15)" aria-label="Clear" title="Clear">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="topRec" class="top-rec idle mt-3">
+                <i class="fa-solid fa-circle-info flex-shrink-0"></i>
+                <span>Enter a password above to get an instant security assessment.</span>
+            </div>
+        </section>
+
+        <section class="flex flex-col items-center mb-10">
+            <div class="relative" style="width:200px;height:200px">
+                <svg width="200" height="200" viewBox="0 0 200 200">
+                    <defs>
+                        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop id="gradStop1" offset="0%" stop-color="#3a3a4a"/>
+                            <stop id="gradStop2" offset="100%" stop-color="#3a3a4a"/>
+                        </linearGradient>
+                        <filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                    </defs>
+                    <circle cx="100" cy="100" r="85" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="10"/>
+                    <circle id="ring-glow" cx="100" cy="100" r="85" fill="none" stroke="transparent" stroke-width="14" stroke-dasharray="534.07" stroke-dashoffset="534.07" transform="rotate(-90 100 100)" opacity=".3"/>
+                    <circle id="ring-progress" cx="100" cy="100" r="85" fill="none" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="534.07" stroke-dashoffset="534.07" transform="rotate(-90 100 100)" filter="url(#glow)"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="scoreNum" class="mono text-4xl font-bold empty-pulse" style="color:var(--muted)">--</span>
+                    <span id="scoreLabel" class="text-xs font-medium mt-1 uppercase tracking-widest" style="color:var(--muted)">Awaiting input</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+            <div class="glass crack-card p-4">
+                <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-globe text-xs" style="color:var(--muted)"></i><span class="text-xs font-medium" style="color:var(--muted)">Online Throttled</span></div>
+                <div id="crackOnline" class="mono text-sm font-semibold" style="color:var(--fg)">--</div>
+                <div class="text-xs mt-1" style="color:var(--muted)">100 guesses/sec</div>
+            </div>
+            <div class="glass crack-card p-4">
+                <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-bolt text-xs" style="color:var(--muted)"></i><span class="text-xs font-medium" style="color:var(--muted)">Offline MD5/SHA</span></div>
+                <div id="crackMD5" class="mono text-sm font-semibold" style="color:var(--fg)">--</div>
+                <div class="text-xs mt-1" style="color:var(--muted)">10B guesses/sec</div>
+            </div>
+            <div class="glass crack-card p-4">
+                <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-shield-halved text-xs" style="color:var(--muted)"></i><span class="text-xs font-medium" style="color:var(--muted)">Offline bcrypt</span></div>
+                <div id="crackBcrypt" class="mono text-sm font-semibold" style="color:var(--fg)">--</div>
+                <div class="text-xs mt-1" style="color:var(--muted)">10K guesses/sec</div>
+            </div>
+            <div class="glass crack-card p-4">
+                <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-microchip text-xs" style="color:var(--muted)"></i><span class="text-xs font-medium" style="color:var(--muted)">GPU Cluster</span></div>
+                <div id="crackGPU" class="mono text-sm font-semibold" style="color:var(--fg)">--</div>
+                <div class="text-xs mt-1" style="color:var(--muted)">100B guesses/sec</div>
+            </div>
+        </section>
+
+        <section class="glass p-5 md:p-6 mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider mb-4" style="color:var(--muted)"><i class="fa-solid fa-magnifying-glass-chart mr-2"></i>Pattern Analysis</h2>
+            <div id="patternTags" class="flex flex-wrap gap-2 mb-6 min-h-[36px]">
+                <span class="text-sm empty-pulse" style="color:var(--muted)">Enter a password to detect patterns...</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-stretch">
+                <div class="left-col">
+                    <div class="flex-shrink-0">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span style="color:var(--muted)">Effective Entropy</span>
+                            <span class="mono font-semibold" id="effectiveVal" style="color:var(--fg)">0.0 bits</span>
+                        </div>
+                        <div class="entropy-bar-track"><div class="entropy-bar-fill" id="effectiveBar" style="width:0%;background:var(--strength-color)"></div></div>
+                    </div>
+                    <div id="reviewBox" class="review-box idle">
+                        <p id="reviewText">Enter a password to receive a security review.</p>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider mb-4" style="color:var(--muted)"><i class="fa-solid fa-chart-pie mr-2"></i>Character Composition</h2>
+                    <div class="flex justify-center mb-4"><canvas id="donutCanvas" width="160" height="160"></canvas></div>
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-2 mb-5">
+                        <div class="flex items-center gap-2 text-xs"><span class="w-3 h-3 rounded-sm flex-shrink-0" style="background:#34d399"></span><span style="color:var(--muted)">Lowercase: <strong class="mono" id="compLower" style="color:var(--fg)">0</strong></span></div>
+                        <div class="flex items-center gap-2 text-xs"><span class="w-3 h-3 rounded-sm flex-shrink-0" style="background:#60a5fa"></span><span style="color:var(--muted)">Uppercase: <strong class="mono" id="compUpper" style="color:var(--fg)">0</strong></span></div>
+                        <div class="flex items-center gap-2 text-xs"><span class="w-3 h-3 rounded-sm flex-shrink-0" style="background:#fbbf24"></span><span style="color:var(--muted)">Digits: <strong class="mono" id="compDigit" style="color:var(--fg)">0</strong></span></div>
+                        <div class="flex items-center gap-2 text-xs"><span class="w-3 h-3 rounded-sm flex-shrink-0" style="background:#f87171"></span><span style="color:var(--muted)">Symbols: <strong class="mono" id="compSymbol" style="color:var(--fg)">0</strong></span></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-auto">
+                        <div class="stat-box"><div class="mono text-lg font-bold" id="statLength" style="color:var(--fg)">0</div><div class="text-xs" style="color:var(--muted)">Length</div></div>
+                        <div class="stat-box"><div class="mono text-lg font-bold" id="statUnique" style="color:var(--fg)">0</div><div class="text-xs" style="color:var(--muted)">Unique</div></div>
+                        <div class="stat-box"><div class="mono text-lg font-bold" id="statTypes" style="color:var(--fg)">0</div><div class="text-xs" style="color:var(--muted)">Char Types</div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="glass p-5 md:p-6 mb-8">
+            <h2 class="text-sm font-semibold uppercase tracking-wider mb-4" style="color:var(--muted)"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Password Generator</h2>
+            <div id="genDisplay" class="gen-display empty mb-4">Click generate to create a strong random password.</div>
+            <div class="flex gap-3">
+                <button id="genBtn" type="button" class="flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-200 hover:scale-[1.02] active:scale-[.98]"
+                    style="background:rgba(16,185,129,.12);color:#34d399;border:1px solid rgba(16,185,129,.2)">
+                    <i class="fa-solid fa-shuffle mr-2"></i>Generate Password
+                </button>
+                <button id="genCopyBtn" type="button" class="px-5 py-3 rounded-xl font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95"
+                    style="background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--card-border)">
+                    <i class="fa-regular fa-copy mr-2"></i>Copy
+                </button>
+            </div>
+        </section>
+
+        <footer class="text-center text-xs pb-8" style="color:var(--muted)">All analysis runs locally in your browser. No passwords are transmitted or stored.</footer>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
