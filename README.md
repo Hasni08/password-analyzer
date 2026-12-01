@@ -2,7 +2,7 @@
 
 A dependency-free, client-side tool that scores a password by **effective entropy**, not just character classes: it strips out dictionary words, keyboard walks and predictable patterns before estimating how long a crack would actually take.
 
-**Live demo:** https://hasnih08.github.io/password-analyzer/
+**Live demo:** https://password-strength-checker-three-rosy.vercel.app/
 
 ![Password Strength Analyzer](docs/screenshot.png)
 
